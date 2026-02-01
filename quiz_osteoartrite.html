@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo - Osteoartrite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        
+        .quiz-container {
+            background: linear-gradient(135deg, #F4F4F4 0%, #E8E8E8 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .question-card {
+            background: white;
+            border-left: 8px solid #0047AB;
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .answer-option {
+            background: #F9F9F9;
+            border: 2px solid #E0E0E0;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .answer-option:hover {
+            background: #F0F7FF;
+            border-color: #0047AB;
+        }
+        
+        .answer-option.selected {
+            background: #E3F2FD;
+            border-color: #0047AB;
+        }
+        
+        .answer-option.correct {
+            background: #E8F5E9;
+            border-color: #4CAF50;
+        }
+        
+        .answer-option.incorrect {
+            background: #FFEBEE;
+            border-color: #D32F2F;
+        }
+        
+        .feedback {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            display: none;
+        }
+        
+        .feedback.show {
+            display: block;
+        }
+        
+        .feedback.correct {
+            background: #E8F5E9;
+            border-left: 4px solid #4CAF50;
+            color: #2E7D32;
+        }
+        
+        .feedback.incorrect {
+            background: #FFEBEE;
+            border-left: 4px solid #D32F2F;
+            color: #C62828;
+        }
+        
+        .progress-bar {
+            background: #E0E0E0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        .progress-fill {
+            background: #0047AB;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .score-display {
+            background: #0047AB;
+            color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .btn-submit {
+            background: #0047AB;
+            color: white;
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+            margin-top: 1rem;
+        }
+        
+        .btn-submit:hover {
+            background: #003580;
+        }
+        
+        .btn-submit:disabled {
+            background: #CCCCCC;
+            cursor: not-allowed;
+        }
+        
+        .btn-restart {
+            background: #4CAF50;
+            color: white;
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+            margin-top: 1rem;
+            margin-left: 1rem;
+        }
+        
+        .btn-restart:hover {
+            background: #388E3C;
+        }
+        
+        .results-container {
+            display: none;
+        }
+        
+        .results-container.show {
+            display: block;
+        }
+        
+        .quiz-container-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            color: #1A1A1A;
+            margin-bottom: 0.5rem;
+            font-weight: 900;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            color: #555555;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 6px;
+            border-left: 4px solid #0047AB;
+        }
+        
+        .result-item.correct {
+            border-left-color: #4CAF50;
+        }
+        
+        .result-item.incorrect {
+            border-left-color: #D32F2F;
+        }
+        
+        .result-item-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #1A1A1A;
+        }
+        
+        .result-item-answer {
+            font-size: 0.9rem;
+            color: #555555;
+            margin-bottom: 0.5rem;
+        }
+        
+        .result-item-correct-answer {
+            font-size: 0.9rem;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <div class="quiz-container-inner">
+            
+            <!-- Header -->
+            <div class="header">
+                <h1><i class="fas fa-brain text-[#0047AB] mr-3"></i>Quiz Interativo</h1>
+                <p>Teste seus conhecimentos sobre Osteoartrite</p>
+            </div>
+            
+            <!-- Quiz Section -->
+            <div id="quizSection">
+                <!-- Progress Bar -->
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                
+                <!-- Questions Container -->
+                <div id="questionsContainer"></div>
+                
+                <!-- Submit Button -->
+                <div style="text-align: center;">
+                    <button class="btn-submit" id="submitBtn" onclick="submitQuiz()">Enviar Respostas</button>
+                </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-container">
+                <div class="score-display">
+                    <h2 style="font-size: 3rem; margin-bottom: 1rem;" id="finalScore"></h2>
+                    <p id="scoreMessage" style="font-size: 1.2rem;"></p>
+                </div>
+                
+                <h2 style="color: #1A1A1A; font-size: 1.5rem; margin-bottom: 1.5rem; font-weight: bold;">Revisão das Respostas</h2>
+                <div id="resultsContainer"></div>
+                
+                <div style="text-align: center;">
+                    <button class="btn-restart" onclick="restartQuiz()"><i class="fas fa-redo mr-2"></i>Fazer Quiz Novamente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                id: 1,
+                question: "Qual é a característica MAIS importante da dor na osteoartrite?",
+                options: [
+                    "Dor constante, independentemente de movimento",
+                    "Dor mecânica que piora com o movimento",
+                    "Dor que melhora com movimento",
+                    "Dor que acorda o paciente durante a noite"
+                ],
+                correct: 1,
+                explanation: "A osteoartrite é caracterizada por dor mecânica que piora com o movimento e melhora com repouso. Diferencia-se da artrite reumatoide, que causa dor inflamatória."
+            },
+            {
+                id: 2,
+                question: "Qual é o fator de risco MODIFICÁVEL mais prevalente para osteoartrite?",
+                options: [
+                    "Idade avançada",
+                    "Sexo feminino",
+                    "Obesidade",
+                    "Genética"
+                ],
+                correct: 2,
+                explanation: "A obesidade é o fator de risco modificável mais importante para osteoartrite, especialmente em articulações de carga como joelhos e quadril."
+            },
+            {
+                id: 3,
+                question: "Qual achado radiográfico é CARACTERÍSTICO da osteoartrite?",
+                options: [
+                    "Erosão óssea simétrica",
+                    "Osteopenia generalizada",
+                    "Osteófitos marginais e esclerose subcondral",
+                    "Alargamento do espaço articular"
+                ],
+                correct: 2,
+                explanation: "Os osteófitos (esporões ósseos) marginais e a esclerose subcondral são achados radiográficos clássicos da osteoartrite, refletindo o remodelamento ósseo."
+            },
+            {
+                id: 4,
+                question: "Como estão as provas inflamatórias (VHS e PCR) na osteoartrite?",
+                options: [
+                    "Sempre elevadas",
+                    "Tendem a ser NORMAIS",
+                    "Sempre muito elevadas",
+                    "Variam conforme a idade do paciente"
+                ],
+                correct: 1,
+                explanation: "Na osteoartrite, VHS e PCR tendem a ser normais. Valores elevados sugerem diagnósticos alternativos (como artrite reumatoide) ou complicações."
+            },
+            {
+                id: 5,
+                question: "Qual é o primeiro passo na patogenia da osteoartrite?",
+                options: [
+                    "Formação de osteófitos",
+                    "Carga excessiva ou anormalidades mecânicas/inflamatórias",
+                    "Redução de proteoglicanos",
+                    "Afilamento da cartilagem"
+                ],
+                correct: 1,
+                explanation: "O primeiro passo é a carga excessiva ou anormalidades mecânicas/inflamatórias que desencadeiam o processo degenerativo articular."
+            },
+            {
+                id: 6,
+                question: "Qual é a sequência CORRETA da patogenia da osteoartrite?",
+                options: [
+                    "Osteófitos → Afilamento → Enzimas degradativas → Redução de proteoglicanos",
+                    "Carga excessiva → Enzimas degradativas → Redução de proteoglicanos → Afilamento e fissuras → Osteófitos",
+                    "Redução de proteoglicanos → Carga excessiva → Enzimas → Afilamento",
+                    "Afilamento → Fissuras → Carga excessiva → Osteófitos"
+                ],
+                correct: 1,
+                explanation: "A sequência correta começa com carga excessiva, ativa condrócitos que produzem enzimas degradativas, levando à redução de proteoglicanos, afilamento, fissuras e finalmente osteófitos."
+            },
+            {
+                id: 7,
+                question: "Qual é a dor PROTOCINÉTICA?",
+                options: [
+                    "Dor que piora ao longo do dia",
+                    "Dor ao iniciar o movimento",
+                    "Dor que melhora com movimento",
+                    "Dor que acorda o paciente à noite"
+                ],
+                correct: 1,
+                explanation: "Dor protocinética é aquela que ocorre ao iniciar o movimento, característica da osteoartrite, e geralmente melhora após alguns movimentos."
+            },
+            {
+                id: 8,
+                question: "Qual achado clínico NÃO é típico da osteoartrite?",
+                options: [
+                    "Crepitação palpável",
+                    "Edema leve",
+                    "Inflamação articular intensa e quente",
+                    "Redução da amplitude de movimento"
+                ],
+                correct: 2,
+                explanation: "A inflamação articular intensa e quente é mais característica de artrite reumatoide. Na osteoartrite, o edema é geralmente leve e sem calor significativo."
+            },
+            {
+                id: 9,
+                question: "Qual é a abordagem diagnóstica MAIS apropriada para osteoartrite?",
+                options: [
+                    "Apenas clínica",
+                    "Apenas radiográfica",
+                    "Combinação de achados clínicos com confirmação radiográfica",
+                    "Apenas por ressonância magnética"
+                ],
+                correct: 2,
+                explanation: "O diagnóstico de osteoartrite é feito pela combinação de achados clínicos (dor, rigidez, crepitação) com confirmação radiográfica (osteófitos, esclerose)."
+            },
+            {
+                id: 10,
+                question: "Qual é o componente ESSENCIAL do tratamento da osteoartrite?",
+                options: [
+                    "Apenas medicamentos analgésicos",
+                    "Apenas cirurgia",
+                    "Reabilitação com fortalecimento muscular e fisioterapia",
+                    "Apenas repouso completo"
+                ],
+                correct: 2,
+                explanation: "A reabilitação com fortalecimento muscular, amplitude de movimento e fisioterapia motora é essencial para manter a função articular e reduzir a dor."
+            },
+            {
+                id: 11,
+                question: "Qual é a diferença FUNDAMENTAL entre osteoartrite e artrite reumatoide?",
+                options: [
+                    "Osteoartrite afeta apenas joelhos",
+                    "Osteoartrite é mecânico-degenerativa com inflamação leve; artrite reumatoide é autoimune com inflamação intensa",
+                    "Artrite reumatoide causa osteófitos",
+                    "Osteoartrite é mais comum em jovens"
+                ],
+                correct: 1,
+                explanation: "A osteoartrite é uma doença mecânico-degenerativa com inflamação sinovial leve, enquanto a artrite reumatoide é autoimune com inflamação intensa e erosão óssea."
+            },
+            {
+                id: 12,
+                question: "Qual princípio de proteção articular é MAIS importante em osteoartrite?",
+                options: [
+                    "Repouso completo",
+                    "Usar articulações em boa posição e evitar preensões fortes",
+                    "Fazer exercícios intensos diariamente",
+                    "Usar apenas medicamentos"
+                ],
+                correct: 1,
+                explanation: "Usar as articulações em boa posição, evitar preensões fortes, variar posições e respeitar a dor são princípios fundamentais de proteção articular na osteoartrite."
+            }
+        ];
+
+        let currentAnswers = {};
+        let quizCompleted = false;
+
+        function initQuiz() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+            
+            quizData.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-card';
+                questionDiv.innerHTML = `
+                    <h3 style="color: #1A1A1A; font-size: 1.2rem; font-weight: bold; margin-bottom: 1.5rem;">
+                        <span style="color: #0047AB; font-weight: 900;">Questão ${index + 1}/${quizData.length}</span><br>
+                        ${q.question}
+                    </h3>
+                    <div id="options-${q.id}">
+                        ${q.options.map((option, optIndex) => `
+                            <div class="answer-option" onclick="selectAnswer(${q.id}, ${optIndex})">
+                                <input type="radio" name="question-${q.id}" value="${optIndex}" style="margin-right: 1rem;">
+                                <span>${option}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="feedback" id="feedback-${q.id}"></div>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function selectAnswer(questionId, optionIndex) {
+            currentAnswers[questionId] = optionIndex;
+            updateProgress();
+            
+            // Update UI
+            const options = document.querySelectorAll(`#options-${questionId} .answer-option`);
+            options.forEach((opt, idx) => {
+                if (idx === optionIndex) {
+                    opt.classList.add('selected');
+                } else {
+                    opt.classList.remove('selected');
+                }
+            });
+        }
+
+        function updateProgress() {
+            const answered = Object.keys(currentAnswers).length;
+            const total = quizData.length;
+            const percentage = (answered / total) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+        }
+
+        function submitQuiz() {
+            const answered = Object.keys(currentAnswers).length;
+            if (answered < quizData.length) {
+                alert(`Por favor, responda todas as ${quizData.length} questões. Você respondeu ${answered}.`);
+                return;
+            }
+            
+            quizCompleted = true;
+            let score = 0;
+            
+            quizData.forEach(q => {
+                const userAnswer = currentAnswers[q.id];
+                if (userAnswer === q.correct) {
+                    score++;
+                }
+                
+                // Show feedback
+                const feedback = document.getElementById(`feedback-${q.id}`);
+                const isCorrect = userAnswer === q.correct;
+                feedback.classList.add('show', isCorrect ? 'correct' : 'incorrect');
+                feedback.innerHTML = `
+                    <strong>${isCorrect ? '✓ Correto!' : '✗ Incorreto'}</strong><br>
+                    ${q.explanation}
+                `;
+                
+                // Update answer options styling
+                const options = document.querySelectorAll(`#options-${q.id} .answer-option`);
+                options.forEach((opt, idx) => {
+                    opt.classList.remove('selected');
+                    if (idx === q.correct) {
+                        opt.classList.add('correct');
+                    } else if (idx === userAnswer && !isCorrect) {
+                        opt.classList.add('incorrect');
+                    }
+                });
+            });
+            
+            // Show results
+            showResults(score);
+        }
+
+        function showResults(score) {
+            document.getElementById('quizSection').style.display = 'none';
+            document.getElementById('resultsSection').classList.add('show');
+            
+            const percentage = (score / quizData.length) * 100;
+            document.getElementById('finalScore').textContent = `${score}/${quizData.length} (${percentage.toFixed(0)}%)`;
+            
+            let message = '';
+            if (percentage === 100) {
+                message = '🎉 Parabéns! Você é um especialista em osteoartrite!';
+            } else if (percentage >= 80) {
+                message = '🌟 Excelente desempenho! Você domina bem o assunto.';
+            } else if (percentage >= 60) {
+                message = '👍 Bom trabalho! Revise os conceitos que tiveram dúvidas.';
+            } else {
+                message = '📚 Continue estudando! Há muitos conceitos para revisar.';
+            }
+            
+            document.getElementById('scoreMessage').textContent = message;
+            
+            // Show detailed results
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = '';
+            
+            quizData.forEach((q, index) => {
+                const userAnswer = currentAnswers[q.id];
+                const isCorrect = userAnswer === q.correct;
+                
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `result-item ${isCorrect ? 'correct' : 'incorrect'}`;
+                resultDiv.innerHTML = `
+                    <div class="result-item-title">
+                        ${isCorrect ? '✓' : '✗'} Questão ${index + 1}: ${q.question}
+                    </div>
+                    <div class="result-item-answer">
+                        <strong>Sua resposta:</strong> ${q.options[userAnswer]}
+                    </div>
+                    ${!isCorrect ? `
+                        <div class="result-item-correct-answer">
+                            <strong>Resposta correta:</strong> ${q.options[q.correct]}
+                        </div>
+                    ` : ''}
+                    <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #555555;">
+                        ${q.explanation}
+                    </div>
+                `;
+                resultsContainer.appendChild(resultDiv);
+            });
+        }
+
+        function restartQuiz() {
+            currentAnswers = {};
+            quizCompleted = false;
+            document.getElementById('quizSection').style.display = 'block';
+            document.getElementById('resultsSection').classList.remove('show');
+            document.getElementById('progressFill').style.width = '0%';
+            initQuiz();
+        }
+
+        // Initialize quiz on page load
+        window.addEventListener('load', initQuiz);
+    </script>
+</body>
+</html>
